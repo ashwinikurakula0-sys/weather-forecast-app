@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Live Dynamic Weather</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@300..700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./index.css">
+</head>
+<body>
+
+    <!-- SEARCH BAR -->
+    <div class="searchBar d-flex flex-column align-items-center">
+        <div class="searchBarParentDiv">
+            <input type="text" class="inputfield" placeholder="Search city (e.g. Hyderabad,IN)">
+            <img src="./search.png" width="35" class="searchIcon" id="searchBtn" alt="imag">
+
+
+        <div id="historyContainer"></div>
+    </div>
+
+    <p id="inputError" class="inputError" style="display:none; color:#ff6b6b; text-align:center; margin-top:5px;">
+        Invalid city name
+    </p>
+
+    <!-- MAIN CONTENT -->
+    <div class="mainContentParentDiv d-flex container-fluid">
+
+        <!-- LEFT -->
+        <div class="leftDiv">
+            <div class="leftCard">
+                <h3 id="cityName">City</h3>
+                <h2><span id="cityTemp">-</span> °C</h2>
+                <h6 id="skyDesc">Weather</h6>
+                <hr>
+                <p>📅 <span id="date">Date</span></p>
+                <p>⏰ <span id="time">Time</span></p>
+            </div>
+
+            <div class="leftCard">
+                <h5>Coming 5 Days</h5>
+                <div id="forecastContainer"></div>
+            </div>
+        </div>
+
+        <!-- RIGHT -->
+        <div class="rightDiv">
+            <div class="metricsRow">
+                <div class="metricCard">💧 Humidity<br><span id="humidity">-</span></div>
+                <div class="metricCard">🌡 Feels Like<br><span id="feelsLike">-</span></div>
+                <div class="metricCard">🧭 Pressure<br><span id="pressure">-</span></div>
+                <div class="metricCard">👁 Visibility<br><span id="visibility">-</span></div>
+            </div>
+
+            <div class="suggestionCard">
+                <h5>🌤 Weather Suggestion</h5>
+                <p id="weatherSuggestionText">Search a city to get tips...</p>
+            </div>
+
+            <div class="todayCard">
+                <h5>Today Forecast</h5>
+                <div id="todayTempContainer" class="todayRow"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JS -->
+    <script src="https://code.jquery.com/jquery-3.7.1.js"></script>
+<script>
+$(document).ready(function () {
+
+    updateHistoryUI();
+
+    // 🔍 Search button click
+    $("#searchBtn").on("click", fetchData);
+
+    // ⌨ Enter key support
+    $(".inputfield").on("keypress", function (e) {
+        if (e.key === "Enter") fetchData();
+    });
+});
+
+// ---------------- HISTORY ----------------
+async function updateHistoryUI() {
+    try {
+        const res = await fetch('/api/history');
+        const history = await res.json();
+
+        const html = history.map(city =>
+            `<span class="history-tag" onclick="quickSearch('${city}')">${city}</span>`
+        ).join('');
+
+        $("#historyContainer").html(
+            html ? '<span style="margin-right:10px; opacity:0.8;">Recent:</span>' + html : ''
+        );
+    } catch (err) {
+        console.log("History fetch failed");
+    }
+}
+
+window.quickSearch = function (city) {
+    $(".inputfield").val(city);
+    fetchData();
+};
+
+// ---------------- MAIN FETCH ----------------
+async function fetchData() {
+    const city = $(".inputfield").val().trim();
+    console.log("fetchData called with:", city);
+
+    if (!city) return;
+
+    try {
+        const res = await fetch(`/api/weather?city=${encodeURIComponent(city)}`);
+        const data = await res.json();
+
+        if (!data.city) {
+            $("#inputError").show();
+            return;
+        }
+        $("#inputError").hide();
+
+        // UI update
+        $("#cityName").text(data.city);
+        $("#cityTemp").text(data.temp.toFixed(1));
+        $("#skyDesc").text(data.description);
+        $("#humidity").text(data.humidity + "%");
+        $("#feelsLike").text(data.feels_like + " °C");
+        $("#pressure").text(data.pressure + " hPa");
+        $("#visibility").text((data.visibility / 1000).toFixed(1) + " km");
+        $("#weatherSuggestionText").text(data.suggestion);
+
+        // Time
+        const now = new Date();
+        const utc = now.getTime() + now.getTimezoneOffset() * 60000;
+        const cityTime = new Date(utc + data.timezone * 1000);
+
+        $("#date").text(cityTime.toLocaleDateString("en-IN"));
+        $("#time").text(cityTime.toLocaleTimeString("en-IN", {
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: true
+        }));
+
+        updateHistoryUI();
+        todayTemps(data.lat, data.lon);
+        nextFiveDays(data.lat, data.lon);
+
+    } catch (err) {
+        console.error("Fetch failed:", err);
+    }
+}
+
+// ---------------- FORECAST ----------------
+async function nextFiveDays(lat, lon) {
+    const res = await fetch(`/api/forecast?lat=${lat}&lon=${lon}`);
+    const data = await res.json();
+
+    let days = {};
+    data.list.forEach(item => {
+        const day = item.dt_txt.split(" ")[0];
+        if (!days[day]) days[day] = item.main.temp.toFixed(1);
+    });
+
+    const html = Object.keys(days)
+        .slice(0, 5)
+        .map(d => `<p>${d} : ${days[d]} °C</p>`)
+        .join('');
+
+    $("#forecastContainer").html(html);
+}
+
+async function todayTemps(lat, lon) {
+    const res = await fetch(`/api/forecast?lat=${lat}&lon=${lon}`);
+    const data = await res.json();
+
+    const html = data.list.slice(0, 6).map(item => `
+        <div class="todayBox">
+            <p>${new Date(item.dt * 1000).toLocaleTimeString([], {
+                hour: '2-digit',
+                minute: '2-digit'
+            })}</p>
+            <h5>${item.main.temp.toFixed(1)}°C</h5>
+        </div>
+    `).join('');
+
+    $("#todayTempContainer").html(html);
+}
+</script>

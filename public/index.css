@@ -1,0 +1,149 @@
+body {
+    background: url('./2148933766.jpg') center/cover fixed;
+    font-family: "Comfortaa", sans-serif;
+    color: white;
+    margin: 0;
+    overflow-x: hidden;
+}
+
+/* SEARCH AREA */
+.searchBar {
+    min-height: 15vh;
+    padding-top: 20px;
+}
+
+.searchBarParentDiv {
+    width: 50%;
+    position: relative;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    border-radius: 30px;
+}
+
+.inputfield {
+    width: 100%;
+    padding: 15px 25px;
+    border-radius: 30px;
+    border: none;
+    outline: none;
+    font-size: 1.1rem;
+    background: rgba(255, 255, 255, 0.9);
+}
+
+.searchIcon {
+    position: absolute;
+    right: 15px;
+    top: 12px;
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+
+.searchIcon:hover {
+    transform: scale(1.1);
+}
+
+/* RECENT SEARCH TAGS */
+#historyContainer {
+    margin-top: 12px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.history-tag {
+    cursor: pointer;
+    background: rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: white;
+    padding: 5px 15px;
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    font-size: 0.85rem;
+    transition: all 0.3s ease;
+}
+
+.history-tag:hover {
+    background: rgba(255, 255, 255, 0.4);
+    transform: translateY(-2px);
+}
+
+/* MAIN CONTENT LAYOUT */
+.mainContentParentDiv {
+    min-height: 85vh;
+    padding: 20px;
+}
+
+.leftDiv {
+    width: 30%;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.rightDiv {
+    width: 70%;
+    padding: 0 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* GLASS CARDS */
+.leftCard,
+.metricCard,
+.suggestionCard,
+.todayCard {
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(15px);
+    -webkit-backdrop-filter: blur(15px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+}
+
+.metricsRow {
+    display: flex;
+    gap: 15px;
+}
+
+.metricCard {
+    flex: 1;
+    text-align: center;
+}
+
+.todayRow {
+    display: flex;
+    gap: 15px;
+    overflow-x: auto;
+    padding-bottom: 10px;
+}
+
+.todayBox {
+    background: rgba(0, 0, 0, 0.3);
+    padding: 15px;
+    border-radius: 15px;
+    min-width: 100px;
+    text-align: center;
+}
+
+/* RESPONSIVE DESIGN */
+@media (max-width: 992px) {
+    .mainContentParentDiv {
+        flex-direction: column;
+    }
+    .leftDiv, .rightDiv {
+        width: 100%;
+        padding: 10px 0;
+    }
+    .searchBarParentDiv {
+        width: 80%;
+    }
+    .metricsRow {
+        flex-wrap: wrap;
+    }
+    .metricCard {
+        min-width: 45%;
+    }
+}
